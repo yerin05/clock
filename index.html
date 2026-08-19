@@ -80,14 +80,17 @@
             background-color: var(--bg-color); transition: background-color 0.3s;
         }
 
-        /* 💡 메뉴바 오픈 버튼 */
-        #menu-toggle-btn {
+        /* 💡 상단 컨트롤 버튼 그룹 (전체화면 + 설정) */
+        .top-controls {
             position: absolute; top: 20px; right: 20px; z-index: 50;
-            background: rgba(0,0,0,0.5); color: white; border: 2px solid white;
-            padding: 8px 12px; font-size: 18px; border-radius: 8px; cursor: pointer;
-            backdrop-filter: blur(4px); transition: 0.2s;
+            display: flex; gap: 8px;
         }
-        #menu-toggle-btn:hover { background: rgba(0,0,0,0.8); }
+        .control-btn {
+            background: rgba(0,0,0,0.5); color: white; border: 2px solid white;
+            padding: 8px 12px; font-size: 16px; border-radius: 8px; cursor: pointer;
+            backdrop-filter: blur(4px); transition: 0.2s; display: flex; align-items: center; justify-content: center;
+        }
+        .control-btn:hover { background: rgba(0,0,0,0.8); }
 
         /* 💡 슬라이드 메뉴바 (설정창) */
         #side-menu {
@@ -105,35 +108,43 @@
         .custom-row.inline { flex-direction: row; justify-content: space-between; align-items: center; }
         .custom-row select { background: #111; color: white; border: 1px solid #555; padding: 6px; border-radius: 4px; outline: none; width: 100%; }
         
-        /* 💡 박스 없는 깔끔한 시계 UI */
+        /* 박스 없는 깔끔한 시계 UI */
         #clock-area {
             position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%);
-            text-align: center; z-index: 10; width: 100%; pointer-events: none; /* 클릭 방해 금지 */
+            text-align: center; z-index: 10; width: 100%; pointer-events: none;
         }
         
         .date-display { font-size: 18px; color: rgba(255,255,255,0.7); margin-bottom: 5px; text-shadow: 1px 1px 0px #000; }
         .real-time {
-            font-size: 10vw; /* 반응형 큼지막한 시계 */
+            font-size: 10vw; 
             color: var(--widget-color); text-shadow: 3px 3px 0px rgba(0,0,0,0.8);
-            letter-spacing: 2px; margin-bottom: 40px; transition: color 0.3s; line-height: 1;
+            letter-spacing: 2px; margin-bottom: 30px; transition: color 0.3s; line-height: 1;
         }
         
         @media (min-width: 800px) { .real-time { font-size: 90px; } }
 
         /* 스톱워치 영역 */
-        #stopwatch-area { pointer-events: auto; /* 버튼 클릭을 위해 활성화 */ display: inline-block; }
+        #stopwatch-area { pointer-events: auto; display: inline-block; }
         .sw-title { font-size: 14px; color: rgba(255,255,255,0.5); margin-bottom: 5px; }
         .time-display {
-            font-size: 40px; color: #FFF; text-shadow: 2px 2px 0px rgba(0,0,0,0.8);
+            font-size: 36px; color: #FFF; text-shadow: 2px 2px 0px rgba(0,0,0,0.8);
             letter-spacing: 2px; margin-bottom: 15px;
         }
 
-        /* 💡 펫 컨테이너 (z-index 제일 높게) */
+        /* 가로모드 대응 (스마트폰을 뉘었을 때 컴팩트하게 조정) */
+        @media (max-height: 500px) and (orientation: landscape) {
+            #clock-area { top: 50%; }
+            .real-time { font-size: 45px; margin-bottom: 15px; }
+            .time-display { font-size: 28px; margin-bottom: 8px; }
+            .date-display { display: none; } /* 공간 절약을 위해 날짜 숨김 */
+        }
+
+        /* 펫 컨테이너 */
         #pet-container {
             position: absolute; top: 20%; left: 10%;
             width: 80px; height: 80px; cursor: grab;
             display: flex; flex-direction: column; align-items: center;
-            z-index: 9999; /* 시계보다 위로 올라감 */
+            z-index: 9999;
         }
         #pet-container:active { cursor: grabbing; }
 
@@ -198,10 +209,13 @@
     <!-- 2. 데스크톱 펫 & 시계 화면 -->
     <div id="desktop-screen">
         
-        <!-- 설정 열기 버튼 -->
-        <button id="menu-toggle-btn" onclick="toggleMenu()">⚙️ 설정</button>
+        <!-- 💡 우측 상단 컨트롤 버튼 (전체화면 + 설정) -->
+        <div class="top-controls">
+            <button class="control-btn" id="fs-btn" onclick="toggleFullScreen()" title="전체 화면">🛜</button>
+            <button class="control-btn" onclick="toggleMenu()" title="설정">⚙️</button>
+        </div>
 
-        <!-- 💡 슬라이드 메뉴바 -->
+        <!-- 슬라이드 메뉴바 -->
         <div id="side-menu">
             <div class="menu-title">
                 <span>환경설정</span>
@@ -224,7 +238,6 @@
                 </select>
             </div>
             
-            <!-- 💡 시계 디테일 설정 추가 -->
             <div class="custom-row inline">
                 <label for="setting-seconds">시계 '초' 표시</label>
                 <input type="checkbox" id="setting-seconds" checked>
@@ -237,11 +250,11 @@
             <div class="custom-row inline"><label>배경 색상</label><input type="color" id="theme-bg" value="#2C3E50"></div>
             <div class="custom-row inline"><label>포인트(시계) 색</label><input type="color" id="theme-point" value="#3182F6"></div>
             
-            <div style="flex:1;"></div> <!-- 공간 띄우기 -->
+            <div style="flex:1;"></div>
             <button class="btn dark" style="padding: 12px;" onclick="goToEditor()">◀ 에디터로 돌아가기</button>
         </div>
 
-        <!-- 박스 없는 중앙 시계/스톱워치 -->
+        <!-- 중앙 시계/스톱워치 -->
         <div id="clock-area">
             <div class="date-display" id="date-display">2026년 8월 19일 수요일</div>
             <div class="real-time" id="real-time">00:00:00</div>
@@ -256,7 +269,7 @@
             </div>
         </div>
 
-        <!-- 💡 자유롭게 돌아다니는 펫 (제일 위에 뜸) -->
+        <!-- 자유롭게 돌아다니는 펫 -->
         <div id="pet-container">
             <div id="bubble">안녕!</div>
             <div id="nametag">버디</div>
@@ -297,7 +310,6 @@
         canvas.addEventListener('mousemove', draw);
         window.addEventListener('mouseup', () => { isDrawing = false; });
 
-        // 이미지 업로드 -> 픽셀 변환
         document.getElementById('image-upload').addEventListener('change', function(e) {
             const file = e.target.files[0];
             if(!file) return;
@@ -329,7 +341,6 @@
             reader.readAsDataURL(file);
         });
 
-        // 로컬스토리지 캐릭터 저장/불러오기
         function saveCharacter() {
             const name = document.getElementById('pet-name').value || "이름없음";
             const dataURL = canvas.toDataURL();
@@ -420,7 +431,6 @@
                 
                 petX += dx; petY += dy;
                 
-                // 💡 화면 크기가 변해도 밖으로 안 나가게 보정 (Clamp)
                 const maxX = window.innerWidth - 80;
                 const maxY = window.innerHeight - 80;
 
@@ -443,12 +453,25 @@
             container.style.left = petX + 'px'; container.style.top = petY + 'px';
         }
 
-        /* ================= 3. 메뉴 및 시계 로직 ================= */
+        /* ================= 3. 전체화면 및 시계 로직 ================= */
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    alert(`전체 화면을 지원하지 않는 브라우저입니다: ${err.message}`);
+                });
+                document.getElementById('fs-btn').innerText = "📴";
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+                document.getElementById('fs-btn').innerText = "🛜";
+            }
+        }
+
         function toggleMenu() {
             document.getElementById('side-menu').classList.toggle('open');
         }
 
-        // 시계 설정 변수
         let showSeconds = true;
         let use12Hour = false;
 
@@ -508,7 +531,6 @@
             showBubble("타이머 초기화!");
         }
 
-        /* 💡 테마 설정 이벤트 */
         document.getElementById('theme-font').addEventListener('change', (e) => { document.documentElement.style.setProperty('--global-font', e.target.value); });
         document.getElementById('theme-bg').addEventListener('input', (e) => { document.documentElement.style.setProperty('--bg-color', e.target.value); });
         document.getElementById('theme-point').addEventListener('input', (e) => { document.documentElement.style.setProperty('--widget-color', e.target.value); });
