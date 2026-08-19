@@ -3,6 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- PWA 및 모바일 풀스크린 지원 메타태그 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>Pixel Buddy - 나만의 데스크톱 펫 & 스톱워치</title>
     <style>
         /* ================= 눈누 폰트 10종 ================= */
@@ -17,7 +21,6 @@
         @font-face { font-family: 'NostalgicCocochoitoon'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2601-1@1.0/Griun_Cocochoitoon-Rg.woff2') format('woff2'); font-weight: normal; font-display: swap; }
         @font-face { font-family: 'Taenada'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2210-2@1.0/Tenada.woff2') format('woff2'); font-weight: normal; font-display: swap; }
 
-        /* 커스텀 테마 변수 */
         :root {
             --bg-color: #2C3E50;
             --widget-color: #3182F6;
@@ -25,7 +28,7 @@
         }
 
         body, html {
-            margin: 0; padding: 0; width: 100%; height: 100%;
+            margin: 0; padding: 0; width: 100vw; height: 100vh;
             background-color: #191F28;
             font-family: var(--global-font);
             color: #F2F4F6;
@@ -36,7 +39,27 @@
 
         input, select, button, .btn { font-family: var(--global-font) !important; }
 
-        /* 1. 에디터 화면 UI */
+        /* 속임수 오버레이 */
+        #fake-splash {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 120vh;
+            background: #191F28; z-index: 99999;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            text-align: center; gap: 15px; cursor: pointer; transition: opacity 0.4s ease;
+        }
+        .swipe-icon { font-size: 40px; animation: bounceSwipe 1.2s infinite; }
+        @keyframes bounceSwipe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(15px); } }
+
+        /* PWA 안내 팝업 */
+        #pwa-banner {
+            position: fixed; bottom: -100px; left: 50%; transform: translateX(-50%);
+            width: 90%; max-width: 400px; background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(10px); border: 2px solid #555; border-radius: 12px;
+            padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+            z-index: 99998; transition: bottom 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5); font-size: 13px;
+        }
+        #pwa-banner.show { bottom: 20px; }
+
         #editor-screen {
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             height: 100%; gap: 15px; overflow-y: auto; padding: 20px; box-sizing: border-box;
@@ -64,6 +87,7 @@
             background: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVQIW2NkYGD4z8DAwMgAI0AMDA4YAQPp4EQAAAAASUVORK5CYII=') repeat;
             background-size: 20px 20px; border: 4px solid #555; cursor: crosshair;
             image-rendering: pixelated; width: 320px; height: 320px;
+            touch-action: none; /* 💡 터치 시 모바일 기본 스크롤 방지 */
         }
 
         .settings-panel {
@@ -74,13 +98,11 @@
             font-size: 14px; padding: 5px; background: #111; color: white; border: 1px solid #555; outline:none;
         }
 
-        /* 2. 바탕화면 UI */
         #desktop-screen {
-            display: none; width: 100%; height: 100%; position: relative;
+            display: none; width: 100vw; height: 100vh; position: relative;
             background-color: var(--bg-color); transition: background-color 0.3s;
         }
 
-        /* 💡 상단 컨트롤 버튼 그룹 (전체화면 + 설정) */
         .top-controls {
             position: absolute; top: 20px; right: 20px; z-index: 50;
             display: flex; gap: 8px;
@@ -92,7 +114,6 @@
         }
         .control-btn:hover { background: rgba(0,0,0,0.8); }
 
-        /* 💡 슬라이드 메뉴바 (설정창) */
         #side-menu {
             position: absolute; top: 0; right: -300px; width: 260px; height: 100%;
             background: rgba(15, 20, 25, 0.95); backdrop-filter: blur(10px);
@@ -108,7 +129,6 @@
         .custom-row.inline { flex-direction: row; justify-content: space-between; align-items: center; }
         .custom-row select { background: #111; color: white; border: 1px solid #555; padding: 6px; border-radius: 4px; outline: none; width: 100%; }
         
-        /* 박스 없는 깔끔한 시계 UI */
         #clock-area {
             position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%);
             text-align: center; z-index: 10; width: 100%; pointer-events: none;
@@ -123,7 +143,6 @@
         
         @media (min-width: 800px) { .real-time { font-size: 90px; } }
 
-        /* 스톱워치 영역 */
         #stopwatch-area { pointer-events: auto; display: inline-block; }
         .sw-title { font-size: 14px; color: rgba(255,255,255,0.5); margin-bottom: 5px; }
         .time-display {
@@ -131,20 +150,19 @@
             letter-spacing: 2px; margin-bottom: 15px;
         }
 
-        /* 가로모드 대응 (스마트폰을 뉘었을 때 컴팩트하게 조정) */
         @media (max-height: 500px) and (orientation: landscape) {
             #clock-area { top: 50%; }
             .real-time { font-size: 45px; margin-bottom: 15px; }
             .time-display { font-size: 28px; margin-bottom: 8px; }
-            .date-display { display: none; } /* 공간 절약을 위해 날짜 숨김 */
+            .date-display { display: none; }
         }
 
-        /* 펫 컨테이너 */
         #pet-container {
             position: absolute; top: 20%; left: 10%;
             width: 80px; height: 80px; cursor: grab;
             display: flex; flex-direction: column; align-items: center;
             z-index: 9999;
+            touch-action: none;
         }
         #pet-container:active { cursor: grabbing; }
 
@@ -170,7 +188,19 @@
 </head>
 <body>
 
-    <!-- 1. 캐릭터 메이커 화면 -->
+    <!-- 속임수 1: 스크롤 유도 오버레이 -->
+    <div id="fake-splash" onclick="dismissSplash()">
+        <div style="font-size: 22px; color: #3182F6;">✨ 전체 화면 모드 진입 ✨</div>
+        <div class="swipe-icon">👇</div>
+        <div style="font-size: 14px; color: #AAA;">화면을 아래로 터치하거나 쓱 내리면<br>상/하단바가 숨겨집니다!</div>
+    </div>
+
+    <!-- 속임수 2: 홈화면 추가 유도 팝업 -->
+    <div id="pwa-banner">
+        <span id="pwa-text">📲 [공유] ➔ [홈 화면에 추가] 누르면 풀스크린 실행!</span>
+        <button onclick="document.getElementById('pwa-banner').classList.remove('show')" style="background:none; border:none; color:white; font-size:16px; cursor:pointer;">✕</button>
+    </div>
+
     <div id="editor-screen">
         <h1>Pixel Buddy 메이커</h1>
         
@@ -206,16 +236,11 @@
         <button class="btn" style="font-size: 20px; padding: 12px 30px;" onclick="summonBuddy()">✨ 데스크톱에 소환하기 ✨</button>
     </div>
 
-    <!-- 2. 데스크톱 펫 & 시계 화면 -->
     <div id="desktop-screen">
-        
-        <!-- 💡 우측 상단 컨트롤 버튼 (전체화면 + 설정) -->
         <div class="top-controls">
-            <button class="control-btn" id="fs-btn" onclick="toggleFullScreen()" title="전체 화면">🛜</button>
             <button class="control-btn" onclick="toggleMenu()" title="설정">⚙️</button>
         </div>
 
-        <!-- 슬라이드 메뉴바 -->
         <div id="side-menu">
             <div class="menu-title">
                 <span>환경설정</span>
@@ -254,7 +279,6 @@
             <button class="btn dark" style="padding: 12px;" onclick="goToEditor()">◀ 에디터로 돌아가기</button>
         </div>
 
-        <!-- 중앙 시계/스톱워치 -->
         <div id="clock-area">
             <div class="date-display" id="date-display">2026년 8월 19일 수요일</div>
             <div class="real-time" id="real-time">00:00:00</div>
@@ -269,7 +293,6 @@
             </div>
         </div>
 
-        <!-- 자유롭게 돌아다니는 펫 -->
         <div id="pet-container">
             <div id="bubble">안녕!</div>
             <div id="nametag">버디</div>
@@ -278,7 +301,28 @@
     </div>
 
     <script>
-        /* ================= 1. 픽셀 에디터 ================= */
+        function dismissSplash() {
+            window.scrollTo(0, 1);
+            const splash = document.getElementById('fake-splash');
+            splash.style.opacity = '0';
+            setTimeout(() => { splash.style.display = 'none'; }, 400);
+
+            setTimeout(() => {
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+                document.getElementById('pwa-text').innerText = isIOS 
+                    ? "📲 [공유] ➔ [홈 화면에 추가] 누르면 풀스크린 실행!" 
+                    : "📲 메뉴(⋮) ➔ [홈 화면에 추가] 누르면 풀스크린 실행!";
+                document.getElementById('pwa-banner').classList.add('show');
+            }, 1500);
+        }
+
+        window.addEventListener('touchstart', (e) => {
+            if(document.getElementById('fake-splash').style.display !== 'none') {
+                dismissSplash();
+            }
+        }, { once: true });
+
+        /* ================= 픽셀 에디터 (💡 모바일 터치 드래그 그리기 완벽 지원) ================= */
         const canvas = document.getElementById('pixel-canvas');
         const ctx = canvas.getContext('2d');
         const colorPicker = document.getElementById('color-picker');
@@ -290,25 +334,49 @@
         function setEraser() { currentColor = null; }
         function clearCanvas() { ctx.clearRect(0, 0, 16, 16); }
 
-        function draw(e) {
-            if (!isDrawing) return;
+        // 좌표를 받아 캔버스 그리드에 적용하는 공통 함수
+        function getCanvasCoordinates(clientX, clientY) {
             const rect = canvas.getBoundingClientRect();
             const scaleX = canvas.width / rect.width;
             const scaleY = canvas.height / rect.height;
-            const x = Math.floor((e.clientX - rect.left) * scaleX);
-            const y = Math.floor((e.clientY - rect.top) * scaleY);
+            const x = Math.floor((clientX - rect.left) * scaleX);
+            const y = Math.floor((clientY - rect.top) * scaleY);
+            return { x, y };
+        }
 
-            if (currentColor) {
-                ctx.fillStyle = currentColor;
-                ctx.fillRect(x, y, 1, 1);
-            } else {
-                ctx.clearRect(x, y, 1, 1);
+        function drawAtPoint(clientX, clientY) {
+            const { x, y } = getCanvasCoordinates(clientX, clientY);
+            if (x >= 0 && x < 16 && y >= 0 && y < 16) {
+                if (currentColor) {
+                    ctx.fillStyle = currentColor;
+                    ctx.fillRect(x, y, 1, 1);
+                } else {
+                    ctx.clearRect(x, y, 1, 1);
+                }
             }
         }
 
-        canvas.addEventListener('mousedown', (e) => { isDrawing = true; draw(e); });
-        canvas.addEventListener('mousemove', draw);
+        /* PC 마우스 이벤트 */
+        canvas.addEventListener('mousedown', (e) => { isDrawing = true; drawAtPoint(e.clientX, e.clientY); });
+        canvas.addEventListener('mousemove', (e) => { if (isDrawing) drawAtPoint(e.clientX, e.clientY); });
         window.addEventListener('mouseup', () => { isDrawing = false; });
+
+        /* 💡 모바일 터치 이벤트 (드래그 연속 그리기) */
+        canvas.addEventListener('touchstart', (e) => {
+            isDrawing = true;
+            const touch = e.touches[0];
+            drawAtPoint(touch.clientX, touch.clientY);
+            e.preventDefault(); // 스크롤 방지
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (!isDrawing) return;
+            const touch = e.touches[0];
+            drawAtPoint(touch.clientX, touch.clientY);
+            e.preventDefault(); // 스크롤 방지
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', () => { isDrawing = false; });
 
         document.getElementById('image-upload').addEventListener('change', function(e) {
             const file = e.target.files[0];
@@ -370,7 +438,7 @@
         });
         loadSavedList();
 
-        /* ================= 2. 데스크톱 펫 로직 ================= */
+        /* ================= 데스크톱 펫 로직 ================= */
         const personalityData = {
             "장난꾸러기": { speed: 2, bounce: 0.1, msgs: ["딴짓 안 하나 감시중!", "메롱!", "뛰어놀자!"] },
             "활발함": { speed: 1.2, bounce: 0.05, msgs: ["할 수 있어!", "조금만 더 힘내!", "내가 응원할게!"] },
@@ -412,18 +480,38 @@
             setTimeout(() => { b.style.display = "none"; }, 3000);
         }
         
-        document.getElementById('pet-container').addEventListener('mousedown', () => {
+        /* 💡 펫 드래그 및 터치 지원 */
+        const petContainer = document.getElementById('pet-container');
+
+        function startPetDrag(clientX, clientY) {
             isDragging = true;
             const msgs = isTimerRunning ? ["집중 중...", "조금만 더 버텨!"] : personalityData[currentPer].msgs;
             showBubble(msgs[Math.floor(Math.random() * msgs.length)]);
-        });
+        }
 
-        window.addEventListener('mousemove', (e) => {
+        function movePetDrag(clientX, clientY) {
             if (!isDragging) return;
-            petX = e.clientX - 40; petY = e.clientY - 40;
+            petX = clientX - 40; petY = clientY - 40;
             updatePetPosition();
-        });
-        window.addEventListener('mouseup', () => { isDragging = false; });
+        }
+
+        function stopPetDrag() { isDragging = false; }
+
+        petContainer.addEventListener('mousedown', (e) => startPetDrag(e.clientX, e.clientY));
+        window.addEventListener('mousemove', (e) => movePetDrag(e.clientX, e.clientY));
+        window.addEventListener('mouseup', stopPetDrag);
+
+        petContainer.addEventListener('touchstart', (e) => {
+            startPetDrag(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+
+        window.addEventListener('touchmove', (e) => {
+            if (isDragging) {
+                movePetDrag(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchend', stopPetDrag);
 
         function startWalking() {
             walkInterval = setInterval(() => {
@@ -451,21 +539,6 @@
         function updatePetPosition() {
             const container = document.getElementById('pet-container');
             container.style.left = petX + 'px'; container.style.top = petY + 'px';
-        }
-
-        /* ================= 3. 전체화면 및 시계 로직 ================= */
-        function toggleFullScreen() {
-            if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen().catch(err => {
-                    alert(`전체 화면을 지원하지 않는 브라우저입니다: ${err.message}`);
-                });
-                document.getElementById('fs-btn').innerText = "📴";
-            } else {
-                if (document.exitFullscreen) {
-                    document.exitFullscreen();
-                }
-                document.getElementById('fs-btn').innerText = "🛜";
-            }
         }
 
         function toggleMenu() {
