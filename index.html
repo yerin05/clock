@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pixel Buddy - 나만의 데스크톱 펫 & 스톱워치</title>
+    <style>
+        /* ================= 눈누 폰트 10종 ================= */
+        @font-face { font-family: 'Hiikr'; src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2607101609@hikr-extrabold/hikr-extrabold/HiKR-ExtraBold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+        @font-face { font-family: 'LotteriaChwapttaenggyeo'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2302@1.0/LOTTERIACHAB.woff2') format('woff2'); font-weight: normal; font-display: swap; }
+        @font-face { font-family: 'PartialSans'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2307-1@1.1/PartialSansKR-Regular.woff2') format('woff2'); font-weight: normal; font-display: swap; }
+        @font-face { font-family: 'NoonnuBasicGothic'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noon-2410@1.0/NoonnuBasicGothicRegular.woff2') format('woff2'); font-weight: normal; font-display: swap; }
+        @font-face { font-family: 'KblJumpExtended'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2601-5@1.0/KBLJump_EB_ExtendedTTF.woff2') format('woff2'); font-weight: normal; font-display: swap; }
+        @font-face { font-family: 'DepartureMono'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2409-1@1.0/DepartureMono-Regular.woff2') format('woff2'); font-weight: normal; font-display: swap; }
+        @font-face { font-family: 'Cafe24ProUp'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2507-1@1.0/Cafe24PROUP.woff2') format('woff2'); font-weight: normal; font-display: swap; }
+        @font-face { font-family: 'YoonChoWooSan'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408@1.0/YoonChildfundkoreaManSeh.woff2') format('woff2'); font-weight: normal; font-display: swap; }
+        @font-face { font-family: 'NostalgicCocochoitoon'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2601-1@1.0/Griun_Cocochoitoon-Rg.woff2') format('woff2'); font-weight: normal; font-display: swap; }
+        @font-face { font-family: 'Taenada'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2210-2@1.0/Tenada.woff2') format('woff2'); font-weight: normal; font-display: swap; }
+
+        /* 커스텀 테마 변수 */
+        :root {
+            --bg-color: #2C3E50;
+            --widget-color: #3182F6;
+            --global-font: 'Hiikr', sans-serif;
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background-color: #191F28;
+            font-family: var(--global-font);
+            color: #F2F4F6;
+            overflow: hidden;
+            user-select: none;
+            transition: font-family 0.3s ease;
+        }
+
+        input, select, button, .btn { font-family: var(--global-font) !important; }
+
+        /* 1. 에디터 화면 UI */
+        #editor-screen {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100%; gap: 15px; overflow-y: auto; padding: 20px; box-sizing: border-box;
+        }
+        
+        h1 { margin: 0; color: #3182F6; text-shadow: 2px 2px 0px #000; font-size: 32px; text-align: center; }
+
+        .toolbar {
+            display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap;
+            background: #222; padding: 10px 20px; border-radius: 8px; border: 2px solid #444; max-width: 600px;
+        }
+        
+        input[type="color"] { width: 30px; height: 30px; border: none; cursor: pointer; background: transparent; }
+        
+        .btn {
+            background: #3182F6; color: white; border: 2px solid #FFF; padding: 6px 12px;
+            font-size: 14px; cursor: pointer; box-shadow: 2px 2px 0px #000; transition: transform 0.1s;
+        }
+        .btn:active { transform: translate(2px, 2px); box-shadow: 0px 0px 0px #000; }
+        .btn.red { background: #e74c3c; }
+        .btn.green { background: #2ecc71; }
+        .btn.dark { background: #333; }
+
+        canvas {
+            background: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVQIW2NkYGD4z8DAwMgAI0AMDA4YAQPp4EQAAAAASUVORK5CYII=') repeat;
+            background-size: 20px 20px; border: 4px solid #555; cursor: crosshair;
+            image-rendering: pixelated; width: 320px; height: 320px;
+        }
+
+        .settings-panel {
+            background: #222; padding: 15px 20px; border-radius: 8px; border: 2px solid #444;
+            display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center;
+        }
+        .settings-panel input[type="text"], .settings-panel select {
+            font-size: 14px; padding: 5px; background: #111; color: white; border: 1px solid #555; outline:none;
+        }
+
+        /* 2. 바탕화면 UI */
+        #desktop-screen {
+            display: none; width: 100%; height: 100%; position: relative;
+            background-color: var(--bg-color); transition: background-color 0.3s;
+        }
+
+        /* 💡 메뉴바 오픈 버튼 */
+        #menu-toggle-btn {
+            position: absolute; top: 20px; right: 20px; z-index: 50;
+            background: rgba(0,0,0,0.5); color: white; border: 2px solid white;
+            padding: 8px 12px; font-size: 18px; border-radius: 8px; cursor: pointer;
+            backdrop-filter: blur(4px); transition: 0.2s;
+        }
+        #menu-toggle-btn:hover { background: rgba(0,0,0,0.8); }
+
+        /* 💡 슬라이드 메뉴바 (설정창) */
+        #side-menu {
+            position: absolute; top: 0; right: -300px; width: 260px; height: 100%;
+            background: rgba(15, 20, 25, 0.95); backdrop-filter: blur(10px);
+            border-left: 2px solid #444; z-index: 100; transition: right 0.3s ease;
+            display: flex; flex-direction: column; gap: 15px; padding: 20px; box-sizing: border-box;
+            box-shadow: -5px 0 20px rgba(0,0,0,0.5);
+        }
+        #side-menu.open { right: 0; }
+        
+        .menu-title { font-size: 20px; color: var(--widget-color); border-bottom: 2px solid #444; padding-bottom: 10px; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
+        .close-btn { background: none; border: none; color: white; font-size: 24px; cursor: pointer; }
+        .custom-row { display: flex; flex-direction: column; gap: 8px; font-size: 14px; margin-bottom: 5px; }
+        .custom-row.inline { flex-direction: row; justify-content: space-between; align-items: center; }
+        .custom-row select { background: #111; color: white; border: 1px solid #555; padding: 6px; border-radius: 4px; outline: none; width: 100%; }
+        
+        /* 💡 박스 없는 깔끔한 시계 UI */
+        #clock-area {
+            position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%);
+            text-align: center; z-index: 10; width: 100%; pointer-events: none; /* 클릭 방해 금지 */
+        }
+        
+        .date-display { font-size: 18px; color: rgba(255,255,255,0.7); margin-bottom: 5px; text-shadow: 1px 1px 0px #000; }
+        .real-time {
+            font-size: 10vw; /* 반응형 큼지막한 시계 */
+            color: var(--widget-color); text-shadow: 3px 3px 0px rgba(0,0,0,0.8);
+            letter-spacing: 2px; margin-bottom: 40px; transition: color 0.3s; line-height: 1;
+        }
+        
+        @media (min-width: 800px) { .real-time { font-size: 90px; } }
+
+        /* 스톱워치 영역 */
+        #stopwatch-area { pointer-events: auto; /* 버튼 클릭을 위해 활성화 */ display: inline-block; }
+        .sw-title { font-size: 14px; color: rgba(255,255,255,0.5); margin-bottom: 5px; }
+        .time-display {
+            font-size: 40px; color: #FFF; text-shadow: 2px 2px 0px rgba(0,0,0,0.8);
+            letter-spacing: 2px; margin-bottom: 15px;
+        }
+
+        /* 💡 펫 컨테이너 (z-index 제일 높게) */
+        #pet-container {
+            position: absolute; top: 20%; left: 10%;
+            width: 80px; height: 80px; cursor: grab;
+            display: flex; flex-direction: column; align-items: center;
+            z-index: 9999; /* 시계보다 위로 올라감 */
+        }
+        #pet-container:active { cursor: grabbing; }
+
+        #nametag {
+            background: rgba(0,0,0,0.7); color: white; font-size: 12px;
+            padding: 3px 8px; border-radius: 4px; margin-bottom: 5px;
+            white-space: nowrap; pointer-events: none; border: 1px solid #555;
+        }
+        #pet-image { width: 100%; height: 100%; image-rendering: pixelated; }
+
+        #bubble {
+            position: absolute; bottom: 105px; left: 50%; transform: translateX(-50%);
+            background: white; color: black; padding: 8px 12px;
+            border-radius: 8px; border: 2px solid black; font-size: 14px;
+            white-space: nowrap; box-shadow: 2px 2px 0px rgba(0,0,0,0.3);
+            display: none; pointer-events: none; z-index: 10000;
+        }
+        #bubble::after {
+            content: ''; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%);
+            border-width: 8px 8px 0; border-style: solid; border-color: white transparent transparent transparent;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. 캐릭터 메이커 화면 -->
+    <div id="editor-screen">
+        <h1>Pixel Buddy 메이커</h1>
+        
+        <input type="file" id="image-upload" accept="image/*" style="display: none;">
+
+        <div class="toolbar">
+            <button class="btn green" onclick="document.getElementById('image-upload').click()">🖼️ 이미지로 생성</button>
+            <div style="width: 2px; height: 20px; background: #555; margin: 0 5px;"></div>
+            <label>색상:</label>
+            <input type="color" id="color-picker" value="#3182F6">
+            <button class="btn dark" onclick="setEraser()">지우개</button>
+            <button class="btn red" onclick="clearCanvas()">전체 삭제</button>
+            <div style="width: 2px; height: 20px; background: #555; margin: 0 5px;"></div>
+            <button class="btn" onclick="saveCharacter()">💾 내 캐릭터 저장</button>
+            <select id="saved-list" class="btn dark" style="padding: 4px; outline:none; border:none;">
+                <option value="">-- 불러오기 --</option>
+            </select>
+        </div>
+
+        <canvas id="pixel-canvas" width="16" height="16"></canvas>
+
+        <div class="settings-panel">
+            <label>이름:</label>
+            <input type="text" id="pet-name" value="버디" maxlength="8" style="width: 80px;">
+            <label>성격:</label>
+            <select id="pet-personality">
+                <option value="장난꾸러기" selected>장난꾸러기 (빠름, 잘 뜀)</option>
+                <option value="활발함">활발함 (응원 가득)</option>
+                <option value="조용함">조용함 (느림, 차분함)</option>
+            </select>
+        </div>
+
+        <button class="btn" style="font-size: 20px; padding: 12px 30px;" onclick="summonBuddy()">✨ 데스크톱에 소환하기 ✨</button>
+    </div>
+
+    <!-- 2. 데스크톱 펫 & 시계 화면 -->
+    <div id="desktop-screen">
+        
+        <!-- 설정 열기 버튼 -->
+        <button id="menu-toggle-btn" onclick="toggleMenu()">⚙️ 설정</button>
+
+        <!-- 💡 슬라이드 메뉴바 -->
+        <div id="side-menu">
+            <div class="menu-title">
+                <span>환경설정</span>
+                <button class="close-btn" onclick="toggleMenu()">×</button>
+            </div>
+            
+            <div class="custom-row">
+                <label>글꼴 (전체)</label>
+                <select id="theme-font">
+                    <option value="'Hiikr', sans-serif" style="font-family:'Hiikr'">1. 하이커체</option>
+                    <option value="'LotteriaChwapttaenggyeo', sans-serif" style="font-family:'LotteriaChwapttaenggyeo'">2. 롯데리아 촵땡겨체</option>
+                    <option value="'PartialSans', sans-serif" style="font-family:'PartialSans'">3. 파셜산스</option>
+                    <option value="'NoonnuBasicGothic', sans-serif" style="font-family:'NoonnuBasicGothic'">4. 눈누 기초고딕</option>
+                    <option value="'KblJumpExtended', sans-serif" style="font-family:'KblJumpExtended'">5. KBL점프체</option>
+                    <option value="'DepartureMono', sans-serif" style="font-family:'DepartureMono'">6. DEPARTURE</option>
+                    <option value="'Cafe24ProUp', sans-serif" style="font-family:'Cafe24ProUp'">7. 카페24 PRO</option>
+                    <option value="'YoonChoWooSan', sans-serif" style="font-family:'YoonChoWooSan'">8. 윤초록우산어린이</option>
+                    <option value="'NostalgicCocochoitoon', sans-serif" style="font-family:'NostalgicCocochoitoon'">9. 코코초이툰</option>
+                    <option value="'Taenada', sans-serif" style="font-family:'Taenada'">10. 태나다체</option>
+                </select>
+            </div>
+            
+            <!-- 💡 시계 디테일 설정 추가 -->
+            <div class="custom-row inline">
+                <label for="setting-seconds">시계 '초' 표시</label>
+                <input type="checkbox" id="setting-seconds" checked>
+            </div>
+            <div class="custom-row inline" style="margin-bottom: 15px;">
+                <label for="setting-12hr">12시간제 (AM/PM)</label>
+                <input type="checkbox" id="setting-12hr">
+            </div>
+
+            <div class="custom-row inline"><label>배경 색상</label><input type="color" id="theme-bg" value="#2C3E50"></div>
+            <div class="custom-row inline"><label>포인트(시계) 색</label><input type="color" id="theme-point" value="#3182F6"></div>
+            
+            <div style="flex:1;"></div> <!-- 공간 띄우기 -->
+            <button class="btn dark" style="padding: 12px;" onclick="goToEditor()">◀ 에디터로 돌아가기</button>
+        </div>
+
+        <!-- 박스 없는 중앙 시계/스톱워치 -->
+        <div id="clock-area">
+            <div class="date-display" id="date-display">2026년 8월 19일 수요일</div>
+            <div class="real-time" id="real-time">00:00:00</div>
+            
+            <div id="stopwatch-area">
+                <div class="sw-title">집중 스톱워치</div>
+                <div class="time-display" id="time-display">00:00:00</div>
+                <div style="display: flex; gap: 10px; justify-content: center;">
+                    <button class="btn" id="sw-start" onclick="toggleTimer()" style="font-size:16px;">시작</button>
+                    <button class="btn red" onclick="resetTimer()" style="font-size:16px;">초기화</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 💡 자유롭게 돌아다니는 펫 (제일 위에 뜸) -->
+        <div id="pet-container">
+            <div id="bubble">안녕!</div>
+            <div id="nametag">버디</div>
+            <img id="pet-image" src="" alt="pet">
+        </div>
+    </div>
+
+    <script>
+        /* ================= 1. 픽셀 에디터 ================= */
+        const canvas = document.getElementById('pixel-canvas');
+        const ctx = canvas.getContext('2d');
+        const colorPicker = document.getElementById('color-picker');
+        
+        let isDrawing = false;
+        let currentColor = colorPicker.value;
+
+        colorPicker.addEventListener('input', (e) => { currentColor = e.target.value; });
+        function setEraser() { currentColor = null; }
+        function clearCanvas() { ctx.clearRect(0, 0, 16, 16); }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const x = Math.floor((e.clientX - rect.left) * scaleX);
+            const y = Math.floor((e.clientY - rect.top) * scaleY);
+
+            if (currentColor) {
+                ctx.fillStyle = currentColor;
+                ctx.fillRect(x, y, 1, 1);
+            } else {
+                ctx.clearRect(x, y, 1, 1);
+            }
+        }
+
+        canvas.addEventListener('mousedown', (e) => { isDrawing = true; draw(e); });
+        canvas.addEventListener('mousemove', draw);
+        window.addEventListener('mouseup', () => { isDrawing = false; });
+
+        // 이미지 업로드 -> 픽셀 변환
+        document.getElementById('image-upload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    const offCanvas = document.createElement('canvas');
+                    offCanvas.width = 16; offCanvas.height = 16;
+                    const offCtx = offCanvas.getContext('2d');
+                    offCtx.drawImage(img, 0, 0, 16, 16); 
+                    
+                    const imgData = offCtx.getImageData(0, 0, 16, 16);
+                    ctx.clearRect(0, 0, 16, 16);
+                    
+                    for(let y=0; y<16; y++) {
+                        for(let x=0; x<16; x++) {
+                            const i = (y*16 + x) * 4;
+                            const r = imgData.data[i]; const g = imgData.data[i+1]; const b = imgData.data[i+2]; const a = imgData.data[i+3];
+                            if (a > 50) { 
+                                ctx.fillStyle = `rgba(${r},${g},${b},${a/255})`;
+                                ctx.fillRect(x, y, 1, 1);
+                            }
+                        }
+                    }
+                }
+                img.src = event.target.result;
+            }
+            reader.readAsDataURL(file);
+        });
+
+        // 로컬스토리지 캐릭터 저장/불러오기
+        function saveCharacter() {
+            const name = document.getElementById('pet-name').value || "이름없음";
+            const dataURL = canvas.toDataURL();
+            let saved = JSON.parse(localStorage.getItem('myPixels') || '[]');
+            saved.push({ name: name, data: dataURL, id: Date.now() });
+            localStorage.setItem('myPixels', JSON.stringify(saved));
+            alert("캐릭터가 저장되었습니다!");
+            loadSavedList();
+        }
+
+        function loadSavedList() {
+            const select = document.getElementById('saved-list');
+            select.innerHTML = '<option value="">-- 불러오기 --</option>';
+            let saved = JSON.parse(localStorage.getItem('myPixels') || '[]');
+            saved.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.data; opt.innerText = item.name;
+                select.appendChild(opt);
+            });
+        }
+        
+        document.getElementById('saved-list').addEventListener('change', function(e) {
+            if(!e.target.value) return;
+            const img = new Image();
+            img.onload = () => { ctx.clearRect(0, 0, 16, 16); ctx.drawImage(img, 0, 0, 16, 16); }
+            img.src = e.target.value;
+        });
+        loadSavedList();
+
+        /* ================= 2. 데스크톱 펫 로직 ================= */
+        const personalityData = {
+            "장난꾸러기": { speed: 2, bounce: 0.1, msgs: ["딴짓 안 하나 감시중!", "메롱!", "뛰어놀자!"] },
+            "활발함": { speed: 1.2, bounce: 0.05, msgs: ["할 수 있어!", "조금만 더 힘내!", "내가 응원할게!"] },
+            "조용함": { speed: 0.5, bounce: 0.01, msgs: ["집중하는 모습 보기 좋네.", "평화롭다.", "옆에 있을게."] }
+        };
+
+        let petX = 100, petY = 100, dx = 1, dy = 1, isDragging = false, walkInterval;
+        let currentPer = "장난꾸러기";
+
+        function summonBuddy() {
+            document.getElementById('pet-image').src = canvas.toDataURL("image/png");
+            const name = document.getElementById('pet-name').value || "버디";
+            currentPer = document.getElementById('pet-personality').value;
+            document.getElementById('nametag').innerText = name;
+
+            document.getElementById('editor-screen').style.display = "none";
+            document.getElementById('desktop-screen').style.display = "block";
+
+            petX = window.innerWidth / 2; petY = window.innerHeight - 150; 
+            dx = personalityData[currentPer].speed;
+            dy = personalityData[currentPer].speed * 0.5; 
+            
+            clearInterval(walkInterval);
+            startWalking();
+            showBubble(`${name} 등장!`);
+            updateClock();
+        }
+
+        function goToEditor() {
+            document.getElementById('desktop-screen').style.display = "none";
+            document.getElementById('editor-screen').style.display = "flex";
+            document.getElementById('side-menu').classList.remove('open');
+            clearInterval(walkInterval);
+        }
+
+        function showBubble(text) {
+            const b = document.getElementById('bubble');
+            b.innerText = text; b.style.display = "block";
+            setTimeout(() => { b.style.display = "none"; }, 3000);
+        }
+        
+        document.getElementById('pet-container').addEventListener('mousedown', () => {
+            isDragging = true;
+            const msgs = isTimerRunning ? ["집중 중...", "조금만 더 버텨!"] : personalityData[currentPer].msgs;
+            showBubble(msgs[Math.floor(Math.random() * msgs.length)]);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            petX = e.clientX - 40; petY = e.clientY - 40;
+            updatePetPosition();
+        });
+        window.addEventListener('mouseup', () => { isDragging = false; });
+
+        function startWalking() {
+            walkInterval = setInterval(() => {
+                if (isDragging) return;
+                
+                petX += dx; petY += dy;
+                
+                // 💡 화면 크기가 변해도 밖으로 안 나가게 보정 (Clamp)
+                const maxX = window.innerWidth - 80;
+                const maxY = window.innerHeight - 80;
+
+                if (petX < 0) { petX = 0; dx *= -1; document.getElementById('pet-image').style.transform = "scaleX(1)"; }
+                else if (petX > maxX) { petX = maxX; dx *= -1; document.getElementById('pet-image').style.transform = "scaleX(-1)"; }
+                
+                if (petY < 0) { petY = 0; dy *= -1; }
+                else if (petY > maxY) { petY = maxY; dy *= -1; }
+
+                if (Math.random() < personalityData[currentPer].bounce) {
+                    document.getElementById('pet-container').style.marginTop = "-15px";
+                    setTimeout(() => { document.getElementById('pet-container').style.marginTop = "0px"; }, 200);
+                }
+                updatePetPosition();
+            }, 30);
+        }
+
+        function updatePetPosition() {
+            const container = document.getElementById('pet-container');
+            container.style.left = petX + 'px'; container.style.top = petY + 'px';
+        }
+
+        /* ================= 3. 메뉴 및 시계 로직 ================= */
+        function toggleMenu() {
+            document.getElementById('side-menu').classList.toggle('open');
+        }
+
+        // 시계 설정 변수
+        let showSeconds = true;
+        let use12Hour = false;
+
+        document.getElementById('setting-seconds').addEventListener('change', (e) => { showSeconds = e.target.checked; updateClock(); });
+        document.getElementById('setting-12hr').addEventListener('change', (e) => { use12Hour = e.target.checked; updateClock(); });
+
+        function updateClock() {
+            const now = new Date();
+            const days = ["일", "월", "화", "수", "목", "금", "토"];
+            document.getElementById('date-display').innerText = `${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 ${days[now.getDay()]}요일`;
+            
+            let h = now.getHours();
+            let m = String(now.getMinutes()).padStart(2, '0');
+            let s = String(now.getSeconds()).padStart(2, '0');
+            let ampm = "";
+
+            if (use12Hour) {
+                ampm = h >= 12 ? "PM " : "AM ";
+                h = h % 12;
+                if (h === 0) h = 12;
+            }
+            
+            h = String(h).padStart(2, '0');
+            let timeString = ampm + h + ":" + m;
+            if (showSeconds) timeString += ":" + s;
+
+            document.getElementById('real-time').innerText = timeString;
+        }
+        setInterval(updateClock, 1000);
+
+        let timerInterval, seconds = 0, isTimerRunning = false;
+        function updateTimer() {
+            const h = String(Math.floor(seconds / 3600)).padStart(2, '0');
+            const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+            const s = String(seconds % 60).padStart(2, '0');
+            document.getElementById('time-display').innerText = `${h}:${m}:${s}`;
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('sw-start');
+            if (isTimerRunning) {
+                clearInterval(timerInterval);
+                btn.innerText = "시작"; btn.classList.remove('red');
+                showBubble("수고했어! 쉬는 시간!");
+            } else {
+                timerInterval = setInterval(() => { seconds++; updateTimer(); }, 1000);
+                btn.innerText = "일시정지"; btn.classList.add('red');
+                showBubble("집중 시작! 파이팅!");
+            }
+            isTimerRunning = !isTimerRunning;
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval); seconds = 0; isTimerRunning = false; updateTimer();
+            const btn = document.getElementById('sw-start');
+            btn.innerText = "시작"; btn.classList.remove('red');
+            showBubble("타이머 초기화!");
+        }
+
+        /* 💡 테마 설정 이벤트 */
+        document.getElementById('theme-font').addEventListener('change', (e) => { document.documentElement.style.setProperty('--global-font', e.target.value); });
+        document.getElementById('theme-bg').addEventListener('input', (e) => { document.documentElement.style.setProperty('--bg-color', e.target.value); });
+        document.getElementById('theme-point').addEventListener('input', (e) => { document.documentElement.style.setProperty('--widget-color', e.target.value); });
+    </script>
+</body>
+</html>
